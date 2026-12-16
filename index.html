@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yazz Downloader — YouTube Video, Audio & AI Stem Remover</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              card: '#111115',
+              surface: '#18181f',
+              border: '#272732',
+              accent: '#10b981',
+              accentGlow: 'rgba(16, 185, 129, 0.25)',
+              violet: '#8b5cf6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.09), transparent 40%);
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(17, 17, 21, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .option-card {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .option-card:hover {
+      border-color: rgba(16, 185, 129, 0.45);
+      transform: translateY(-1px);
+    }
+    .option-card.active {
+      border-color: #10b981;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(17, 17, 21, 0.95));
+      box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.35);
+    }
+
+    .stem-card.active-violet {
+      border-color: #8b5cf6;
+      background: linear-gradient(145deg, rgba(139, 92, 246, 0.16), rgba(17, 17, 21, 0.95));
+      box-shadow: 0 0 24px -6px rgba(139, 92, 246, 0.35);
+    }
+
+    @keyframes pulseBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      animation: pulseBar 0.9s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272732;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f4e;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 border-b border-white/5 bg-zinc-950/80 backdrop-blur-xl">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-white">Yazz <span class="text-emerald-400">Downloader</span></span>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">YT Only</span>
+          </div>
+          <p class="text-xs text-zinc-400 hidden sm:block">Paste link YouTube, pilih format, atau pisahin vokal & instrumen.</p>
+        </div>
+      </div>
+
+      <!-- Mode Switch & Backend Blueprint Button -->
+      <div class="flex items-center gap-2">
+        <button id="btn-open-backend" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition cursor-pointer">
+          <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+          </svg>
+          <span>Backend API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+
+    <!-- Interactive Prototype Notice Banner -->
+    <div class="rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-violet-950/30 border border-white/10 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="mt-0.5 sm:mt-0 flex h-2.5 w-2.5 shrink-0 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
+        <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+          <strong class="text-white font-semibold">Interactive Studio Prototype:</strong> Siap disambungkan ke server <code class="text-emerald-400 font-mono text-xs">yt-dlp + Demucs + FFmpeg</code>. Coba paste link YouTube atau klik contoh di bawah buat simulasi & download file demo.
+        </p>
+      </div>
+      <button id="btn-try-sample" type="button" class="shrink-0 self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+        Isi Contoh Link YT
+      </button>
+    </div>
+
+    <!-- Step 1: YouTube URL Input Card -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <label for="yt-url-input" class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </span>
+          Paste Link YouTube
+        </label>
+        <span id="url-status-badge" class="text-xs font-mono text-zinc-500">Menunggu URL...</span>
+      </div>
+
+      <!-- Input Group -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <input
+            id="yt-url-input"
+            type="url"
+            autocomplete="off"
+            placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+            class="w-full h-12 pl-4 pr-11 rounded-2xl bg-zinc-950/90 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-white placeholder-zinc-500 outline-none transition font-mono"
+          />
+          <button
+            id="btn-clear-url"
+            type="button"
+            title="Hapus URL"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white items-center justify-center transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          id="btn-paste-url"
+          type="button"
+          class="h-12 px-5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-[0.99] text-sm font-semibold text-white border border-zinc-700/80 flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Paste Link</span>
+        </button>
+      </div>
+
+      <!-- Error Message -->
+      <div id="url-error-box" class="hidden rounded-xl bg-red-500/10 border border-red-500/25 px-4 py-3 text-xs text-red-300 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <span id="url-error-text">Link tidak valid. Yazz Downloader khusus mendukung URL YouTube (youtube.com atau youtu.be).</span>
+      </div>
+
+      <!-- Detected YouTube Preview Card -->
+      <div id="yt-preview-card" class="hidden rounded-2xl bg-zinc-950/80 border border-white/10 p-3.5 sm:p-4 transition-all">
+        <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+          <div class="relative w-full sm:w-44 aspect-video rounded-xl overflow-hidden bg-zinc-900 shrink-0 border border-white/10">
+            <img
+              id="preview-thumb"
+              src=""
+              alt="YouTube Thumbnail"
+              onerror="this.src='https://placehold.co/640x360/18181f/10b981?text=YouTube+Preview'"
+              class="w-full h-full object-cover"
+            />
+            <span id="preview-duration" class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md bg-black/85 text-[11px] font-mono font-medium text-white">03:45</span>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">YouTube Terdeteksi</span>
+              <span id="preview-video-id" class="text-[11px] font-mono text-zinc-500">ID: ---</span>
+            </div>
+            <h2 id="preview-title" class="text-sm sm:text-base font-bold text-white line-clamp-2 leading-snug">Judul Video YouTube</h2>
+            <p id="preview-channel" class="text-xs text-zinc-400 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+              <span>Channel Name</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Format & AI Stem Separation Configuration -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6">
+      <!-- Primary Output Type -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-zinc-200">1. Pilih Jenis Output</h3>
+          <span class="text-xs text-zinc-500">Video atau Lagunya Doang</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Option A: Video MP4 -->
+          <button type="button" data-output-type="video" class="option-card active text-left p-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 cursor-pointer">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white">Video (MP4)</div>
+                  <div class="text-xs text-zinc-400 mt-0.5">Download video lengkap beserta audio</div>
+                </div>
+              </div>
+              <span class="check-dot w-4 h-4 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center shrink-0 mt-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Option B: Audio Only -->
+          <button type="button" data-output-type="audio" class="option-card text-left p-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 cursor-pointer">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.553z" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white">Audio / Lagu Doang</div>
+                  <div class="text-xs text-zinc-400 mt-0.5">Ekstrak MP3 atau WAV tanpa video</div>
+                </div>
+              </div>
+              <span class="check-dot w-4 h-4 rounded-full border-2 border-zinc-600 flex items-center justify-center shrink-0 mt-1"></span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Dynamic Quality / Bitrate Selector -->
+        <div class="pt-1">
+          <!-- Video Quality Pills -->
+          <div id="video-quality-group" class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-zinc-400 mr-1">Resolusi Video:</span>
+            <button type="button" data-quality="1080p" class="quality-pill active px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-zinc-950 transition cursor-pointer">1080p Full HD</button>
+            <button type="button" data-quality="720p" class="quality-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer">720p HD</button>
+            <button type="button" data-quality="480p" class="quality-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer">480p SD</button>
+            <button type="button" data-quality="360p" class="quality-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer">360p Hemat</button>
+          </div>
+
+          <!-- Audio Bitrate Pills -->
+          <div id="audio-quality-group" class="hidden flex-wrap items-center gap-2">
+            <span class="text-xs text-zinc-400 mr-1">Format & Bitrate Audio:</span>
+            <button type="button" data-quality="mp3-320" class="quality-pill active px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-zinc-950 transition cursor-pointer">MP3 320kbps (HQ)</button>
+            <button type="button" data-quality="mp3-128" class="quality-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer">MP3 128kbps</button>
+            <button type="button" data-quality="wav" class="quality-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer">WAV Lossless (Studio)</button>
+          </div>
+        </div>
+      </div>
+
+      <hr class="border-white/5" />
+
+      <!-- AI Vocal / Instrumental Separation Mode -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-semibold text-zinc-200">2. AI Pemisah Vokal & Instrumen</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-violet-500/15 text-violet-300 border border-violet-500/30">Demucs AI</span>
+          </div>
+          <span class="text-xs text-zinc-400">Berlaku untuk Video maupun Audio</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Stem 1: Original -->
+          <button type="button" data-stem="original" class="stem-card option-card active-violet text-left p-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 cursor-pointer flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-200 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                </svg>
+              </span>
+              <span class="stem-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">Default</span>
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white">Original (Full Mix)</div>
+              <p class="text-xs text-zinc-400 mt-0.5">Vokal & instrumen utuh tanpa pemisahan.</p>
+            </div>
+          </button>
+
+          <!-- Stem 2: Hapus Vokal (Instrumental) -->
+          <button type="button" data-stem="no_vocal" class="stem-card option-card text-left p-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 cursor-pointer flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+                </svg>
+              </span>
+              <span class="stem-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400">Karaoke</span>
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white">Hapus Vokal</div>
+              <p class="text-xs text-zinc-400 mt-0.5">Sisakan instrumen / musik / minus one saja.</p>
+            </div>
+          </button>
+
+          <!-- Stem 3: Hapus Instrumen (Acapella) -->
+          <button type="button" data-stem="no_instrument" class="stem-card option-card text-left p-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 cursor-pointer flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                </svg>
+              </span>
+              <span class="stem-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400">Acapella</span>
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white">Hapus Instrumen</div>
+              <p class="text-xs text-zinc-400 mt-0.5">Sisakan suara vokal (Acapella) bersih.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary & Submit Action -->
+      <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-white/5">
+        <div class="text-xs text-zinc-400 space-y-0.5">
+          <div>Output terpilih: <strong id="summary-config-text" class="text-white">Video MP4 (1080p) • Original Full Mix</strong></div>
+          <div id="summary-est-time" class="text-zinc-500">Estimasi proses: ~3 detik (Direct Stream)</div>
+        </div>
+
+        <button
+          id="btn-process"
+          type="button"
+          class="h-12 px-7 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99] text-zinc-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2.5 transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Proses & Download</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 3: Processing Pipeline Visualizer -->
+    <section id="processing-panel" class="hidden glass-panel rounded-3xl p-5 sm:p-7 border border-emerald-500/30 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex items-end gap-1 h-5">
+            <span class="eq-bar w-1 h-5 bg-emerald-400 rounded-full" style="animation-delay: 0s"></span>
+            <span class="eq-bar w-1 h-5 bg-violet-400 rounded-full" style="animation-delay: 0.2s"></span>
+            <span class="eq-bar w-1 h-5 bg-emerald-400 rounded-full" style="animation-delay: 0.4s"></span>
+            <span class="eq-bar w-1 h-5 bg-teal-400 rounded-full" style="animation-delay: 0.15s"></span>
+          </div>
+          <h3 class="font-bold text-sm sm:text-base text-white" id="process-headline">Memproses stream YouTube...</h3>
+        </div>
+        <span id="process-percent" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden border border-white/5">
+        <div id="process-bar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-teal-400 to-violet-500 transition-all duration-300 rounded-full"></div>
+      </div>
+
+      <!-- 3-Stage Pipeline Steps -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div id="stage-1" class="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center gap-3">
+          <span class="stage-icon w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-mono font-bold">1</span>
+          <div>
+            <div class="font-semibold text-zinc-200">Fetch Metadata</div>
+            <div class="text-zinc-500 font-mono text-[11px]">yt-dlp extractor</div>
+          </div>
+        </div>
+
+        <div id="stage-2" class="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center gap-3">
+          <span class="stage-icon w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-mono font-bold">2</span>
+          <div>
+            <div class="font-semibold text-zinc-200">AI Stem Separation</div>
+            <div id="stage-2-sub" class="text-zinc-500 font-mono text-[11px]">Demucs v4 htdemucs</div>
+          </div>
+        </div>
+
+        <div id="stage-3" class="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center gap-3">
+          <span class="stage-icon w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-mono font-bold">3</span>
+          <div>
+            <div class="font-semibold text-zinc-200">Mux & Encode</div>
+            <div class="text-zinc-500 font-mono text-[11px]">FFmpeg remuxer</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Result & Download Ready Card -->
+    <section id="result-panel" class="hidden glass-panel rounded-3xl p-5 sm:p-7 border border-emerald-500/40 shadow-2xl space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base text-white">File Siap Diunduh!</h3>
+            <p id="result-filename" class="text-xs font-mono text-emerald-400 break-all">YazzDownloader_Track_Instrumental.wav</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="result-badge-mode" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/30">Hapus Vokal</span>
+          <span id="result-badge-size" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-zinc-900 text-zinc-300 border border-zinc-800">14.2 MB</span>
+        </div>
+      </div>
+
+      <!-- Built-in Audio Preview Player -->
+      <div class="rounded-2xl bg-zinc-950/90 border border-white/10 p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-zinc-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Preview Hasil Audio Stem (Demo Synthesizer)
+          </span>
+          <span id="preview-stem-label" class="font-mono text-zinc-400">Instrumental + Vocal Mix</span>
+        </div>
+        <audio id="result-audio-player" controls class="w-full h-10 rounded-lg"></audio>
+      </div>
+
+      <!-- Download & Reset Actions -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <a
+          id="btn-download-file"
+          href="#"
+          download="YazzDownloader_Output.wav"
+          class="flex-1 h-12 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span id="btn-download-label">Download File Sekarang</span>
+        </a>
+
+        <button
+          id="btn-reset-all"
+          type="button"
+          class="h-12 px-5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-semibold border border-zinc-800 transition cursor-pointer"
+        >
+          Proses Link Lain
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Backend API Blueprint Modal -->
+  <div id="backend-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-3xl border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base text-white">Arsitektur Backend Yazz Downloader</h3>
+          <p class="text-xs text-zinc-400">Endpoint Python FastAPI + yt-dlp + Demucs + FFmpeg siap pakai</p>
+        </div>
+        <button id="btn-close-backend" type="button" class="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-mono">pip install fastapi uvicorn yt-dlp demucs</span>
+          <span class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 font-mono">apt install ffmpeg</span>
+        </div>
+
+        <div class="relative">
+          <button id="btn-copy-code" type="button" class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono text-[11px] border border-zinc-700 cursor-pointer">
+            Copy Python Code
+          </button>
+          <pre id="backend-code-block" class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono text-[11px] leading-relaxed overflow-x-auto"><code>from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import subprocess, uuid, os
+
+app = FastAPI(title="Yazz Downloader API")
+
+class DownloadRequest(BaseModel):
+    url: str
+    output_type: str   # "video" | "audio"
+    quality: str       # "1080p", "720p", "mp3-320", "wav"
+    stem_mode: str     # "original" | "no_vocal" | "no_instrument"
+
+@app.post("/api/process")
+def process_youtube(req: DownloadRequest):
+    if "youtube.com" not in req.url and "youtu.be" not in req.url:
+        raise HTTPException(400, "Khusus URL YouTube!")
+
+    job_id = str(uuid.uuid4())[:8]
+    raw_audio = f"tmp/{job_id}_raw.wav"
+    raw_video = f"tmp/{job_id}_video.mp4"
+
+    # 1. Download video/audio via yt-dlp
+    subprocess.run(["yt-dlp", "-x", "--audio-format", "wav", "-o", raw_audio, req.url], check=True)
+    if req.output_type == "video":
+        subprocess.run(["yt-dlp", "-f", "bestvideo[ext=mp4]", "-o", raw_video, req.url], check=True)
+
+    # 2. Pisahkan vokal / instrumen via Demucs AI
+    final_audio = raw_audio
+    if req.stem_mode in ["no_vocal", "no_instrument"]:
+        subprocess.run(["demucs", "--two-stems=vocals", "-o", f"tmp/{job_id}", raw_audio], check=True)
+        stem_file = "no_vocals.wav" if req.stem_mode == "no_vocal" else "vocals.wav"
+        final_audio = f"tmp/{job_id}/htdemucs/{job_id}_raw/{stem_file}"
+
+    # 3. Gabungkan ulang ke video (jika mode video) atau encode audio via FFmpeg
+    out_ext = "mp4" if req.output_type == "video" else ("wav" if req.quality == "wav" else "mp3")
+    final_output = f"outputs/YazzDownloader_{job_id}_{req.stem_mode}.{out_ext}"
+
+    if req.output_type == "video":
+        subprocess.run([
+            "ffmpeg", "-y", "-i", raw_video, "-i", final_audio,
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", final_output
+        ], check=True)
+    else:
+        subprocess.run(["ffmpeg", "-y", "-i", final_audio, final_output], check=True)
+
+    return {"status": "done", "download_url": f"/files/{os.path.basename(final_output)}"}</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="max-w-4xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-zinc-500">
+    <p>Yazz Downloader Studio &bull; Gunakan secara bijak dan hormati hak cipta kreator YouTube.</p>
+  </footer>
+
+  <script>
+    // Application State
+    const state = {
+      url: '',
+      videoId: null,
+      videoTitle: 'Lagu Pop Indie - Studio Session (Official Video)',
+      channelName: 'Yazz Music Official',
+      duration: '03:42',
+      outputType: 'video',      // 'video' | 'audio'
+      quality: '1080p',         // '1080p' | '720p' | '480p' | '360p' | 'mp3-320' | 'mp3-128' | 'wav'
+      stemMode: 'original',     // 'original' | 'no_vocal' | 'no_instrument'
+      isProcessing: false,
+      currentBlobUrl: null
+    };
+
+    // Sample YouTube Presets for instant testing
+    const sampleVideos = [
+      {
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        id: 'dQw4w9WgXcQ',
+        title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)',
+        channel: 'Rick Astley',
+        duration: '03:33'
+      },
+      {
+        url: 'https://youtu.be/jfKfPfyJRdk',
+        id: 'jfKfPfyJRdk',
+        title: 'lofi hip hop radio - beats to relax/study to',
+        channel: 'Lofi Girl',
+        duration: '04:15'
+      },
+      {
+        url: 'https://www.youtube.com/watch?v=9bZkp7q19f0',
+        id: '9bZkp7q19f0',
+        title: 'PSY - GANGNAM STYLE (강남스타일) M/V',
+        channel: 'officialpsy',
+        duration: '04:12'
+      }
+    ];
+    let sampleIndex = 0;
+
+    // DOM Elements
+    const urlInput = document.getElementById('yt-url-input');
+    const btnPaste = document.getElementById('btn-paste-url');
+    const btnClear = document.getElementById('btn-clear-url');
+    const btnTrySample = document.getElementById('btn-try-sample');
+    const urlStatusBadge = document.getElementById('url-status-badge');
+    const urlErrorBox = document.getElementById('url-error-box');
+    const urlErrorText = document.getElementById('url-error-text');
+
+    const previewCard = document.getElementById('yt-preview-card');
+    const previewThumb = document.getElementById('preview-thumb');
+    const previewDuration = document.getElementById('preview-duration');
+    const previewVideoId = document.getElementById('preview-video-id');
+    const previewTitle = document.getElementById('preview-title');
+    const previewChannel = document.getElementById('preview-channel').querySelector('span');
+
+    const outputCards = document.querySelectorAll('[data-output-type]');
+    const videoQualityGroup = document.getElementById('video-quality-group');
+    const audioQualityGroup = document.getElementById('audio-quality-group');
+    const stemCards = document.querySelectorAll('[data-stem]');
+
+    const summaryConfigText = document.getElementById('summary-config-text');
+    const summaryEstTime = document.getElementById('summary-est-time');
+    const btnProcess = document.getElementById('btn-process');
+
+    const processingPanel = document.getElementById('processing-panel');
+    const processHeadline = document.getElementById('process-headline');
+    const processPercent = document.getElementById('process-percent');
+    const processBar = document.getElementById('process-bar');
+
+    const resultPanel = document.getElementById('result-panel');
+    const resultFilename = document.getElementById('result-filename');
+    const resultBadgeMode = document.getElementById('result-badge-mode');
+    const resultBadgeSize = document.getElementById('result-badge-size');
+    const previewStemLabel = document.getElementById('preview-stem-label');
+    const resultAudioPlayer = document.getElementById('result-audio-player');
+    const btnDownloadFile = document.getElementById('btn-download-file');
+    const btnDownloadLabel = document.getElementById('btn-download-label');
+    const btnResetAll = document.getElementById('btn-reset-all');
+
+    // Toast Helper (Never use alert())
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderColor = type === 'error'
+        ? 'border-red-500/40 bg-zinc-900/95 text-red-200'
+        : type === 'success'
+        ? 'border-emerald-500/40 bg-zinc-900/95 text-emerald-200'
+        : 'border-white/15 bg-zinc-900/95 text-zinc-200';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border ${borderColor} shadow-xl backdrop-blur-md text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Extract YouTube Video ID strictly from youtube.com or youtu.be
+    function extractYouTubeId(rawUrl) {
+      if (!rawUrl) return null;
+      const trimmed = rawUrl.trim();
+      const ytRegex = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})(?:[&?/#].*)?$/;
+      const match = trimmed.match(ytRegex);
+      return match ? match[1] : null;
+    }
+
+    // Validate & Update YouTube Preview
+    async function handleUrlChange(value) {
+      state.url = value.trim();
+      btnClear.style.display = state.url.length > 0 ? 'flex' : 'none';
+      resultPanel.classList.add('hidden');
+
+      if (!state.url) {
+        state.videoId = null;
+        urlErrorBox.classList.add('hidden');
+        previewCard.classList.add('hidden');
+        urlStatusBadge.textContent = 'Menunggu URL...';
+        urlStatusBadge.className = 'text-xs font-mono text-zinc-500';
+        return;
+      }
+
+      const id = extractYouTubeId(state.url);
+      if (!id) {
+        state.videoId = null;
+        previewCard.classList.add('hidden');
+        urlErrorBox.classList.remove('hidden');
+        urlStatusBadge.textContent = 'Bukan link YouTube valid';
+        urlStatusBadge.className = 'text-xs font-mono text-red-400';
+        return;
+      }
+
+      // Valid YouTube link detected
+      state.videoId = id;
+      urlErrorBox.classList.add('hidden');
+      urlStatusBadge.textContent = 'Valid YouTube URL';
+      urlStatusBadge.className = 'text-xs font-mono text-emerald-400';
+
+      // Check if it matches one of the sample presets
+      const preset = sampleVideos.find(v => v.id === id);
+      state.videoTitle = preset ? preset.title : `YouTube Track (${id})`;
+      state.channelName = preset ? preset.channel : 'YouTube Creator Channel';
+      state.duration = preset ? preset.duration : '03:48';
+
+      previewThumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+      previewVideoId.textContent = `ID: ${id}`;
+      previewTitle.textContent = state.videoTitle;
+      previewChannel.textContent = state.channelName;
+      previewDuration.textContent = state.duration;
+      previewCard.classList.remove('hidden');
+
+      // Try lightweight oEmbed metadata fetch if online & supported
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.title && state.videoId === id) {
+            state.videoTitle = data.title;
+            state.channelName = data.author_name || state.channelName;
+            previewTitle.textContent = state.videoTitle;
+            previewChannel.textContent = state.channelName;
+          }
+        }
+      } catch (_) {
+        // Fallback silently to preset/detected title
+      }
+    }
+
+    // Paste Button Handler with Clipboard API + Fallback
+    btnPaste.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            urlInput.value = text;
+            handleUrlChange(text);
+            showToast('Link berhasil di-paste dari clipboard!', 'success');
+            return;
+          }
+        }
+        throw new Error('Clipboard empty or blocked');
+      } catch (err) {
+        urlInput.focus();
+        showToast('Tekan Ctrl+V / Cmd+V di kolom input buat paste link.', 'info');
+      }
+    });
+
+    // Clear Button Handler
+    btnClear.addEventListener('click', () => {
+      urlInput.value = '';
+      handleUrlChange('');
+      urlInput.focus();
+    });
+
+    // Sample Link Button
+    btnTrySample.addEventListener('click', () => {
+      const sample = sampleVideos[sampleIndex % sampleVideos.length];
+      sampleIndex++;
+      urlInput.value = sample.url;
+      handleUrlChange(sample.url);
+      showToast('Contoh link YouTube dimuat!', 'success');
+    });
+
+    urlInput.addEventListener('input', (e) => handleUrlChange(e.target.value));
+
+    // Output Type Selection (Video vs Audio)
+    outputCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const type = card.dataset.outputType;
+        state.outputType = type;
+
+        outputCards.forEach(c => {
+          const isMatch = c.dataset.outputType === type;
+          c.classList.toggle('active', isMatch);
+          const dot = c.querySelector('.check-dot');
+          if (isMatch) {
+            dot.className = 'check-dot w-4 h-4 rounded-full border-2 border-emerald-400 bg-emerald-400 flex items-center justify-center shrink-0 mt-1';
+            dot.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-950"></span>';
+          } else {
+            dot.className = 'check-dot w-4 h-4 rounded-full border-2 border-zinc-600 flex items-center justify-center shrink-0 mt-1';
+            dot.innerHTML = '';
+          }
+        });
+
+        if (type === 'video') {
+          videoQualityGroup.classList.remove('hidden');
+          videoQualityGroup.classList.add('flex');
+          audioQualityGroup.classList.add('hidden');
+          audioQualityGroup.classList.remove('flex');
+          state.quality = videoQualityGroup.querySelector('.quality-pill.active').dataset.quality;
+        } else {
+          audioQualityGroup.classList.remove('hidden');
+          audioQualityGroup.classList.add('flex');
+          videoQualityGroup.classList.add('hidden');
+          videoQualityGroup.classList.remove('flex');
+          state.quality = audioQualityGroup.querySelector('.quality-pill.active').dataset.quality;
+        }
+
+        updateSummary();
+      });
+    });
+
+    // Quality Pill Selection
+    document.querySelectorAll('.quality-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const parent = pill.parentElement;
+        parent.querySelectorAll('.quality-pill').forEach(p => {
+          p.classList.remove('active', 'bg-emerald-500', 'text-zinc-950');
+          p.classList.add('bg-zinc-900', 'text-zinc-300', 'border', 'border-zinc-800');
+        });
+        pill.classList.add('active', 'bg-emerald-500', 'text-zinc-950');
+        pill.classList.remove('bg-zinc-900', 'text-zinc-300', 'border', 'border-zinc-800');
+
+        state.quality = pill.dataset.quality;
+        updateSummary();
+      });
+    });
+
+    // Stem Separation Selection
+    stemCards.forEach(card => {
+      card.addEventListener('click', () => {
+        state.stemMode = card.dataset.stem;
+        stemCards.forEach(c => {
+          const active = c.dataset.stem === state.stemMode;
+          c.classList.toggle('active-violet', active);
+          const badge = c.querySelector('.stem-badge');
+          if (active) {
+            badge.className = 'stem-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300';
+          } else {
+            badge.className = 'stem-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400';
+          }
+        });
+        updateSummary();
+      });
+    });
+
+    // Update Summary Text
+    function updateSummary() {
+      const outputLabel = state.outputType === 'video'
+        ? `Video MP4 (${state.quality.toUpperCase()})`
+        : `Audio (${state.quality.toUpperCase()})`;
+
+      const stemMap = {
+        original: 'Original Full Mix',
+        no_vocal: 'Hapus Vokal (Instrumental)',
+        no_instrument: 'Hapus Instrumen (Acapella)'
+      };
+
+      summaryConfigText.textContent = `${outputLabel} • ${stemMap[state.stemMode]}`;
+      summaryEstTime.textContent = state.stemMode === 'original'
+        ? 'Estimasi proses: ~2–4 detik (Direct Stream)'
+        : 'Estimasi proses: ~8–15 detik (AI Demucs Stem Separation + FFmpeg)';
+    }
+
+    // Generate Realistic Playable Demo WAV Blob based on Stem Mode
+    function generateDemoAudioWav(stemMode) {
+      const sampleRate = 22050;
+      const durationSec = 5;
+      const numSamples = sampleRate * durationSec;
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      // RIFF WAV Header
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      // Synthesize distinct musical textures for Instrumental vs Acapella vs Full Mix
+      const chords = [261.63, 329.63, 392.00, 493.88]; // Cmaj7 backing
+      const vocalMelody = [523.25, 587.33, 659.25, 587.33, 783.99, 659.25];
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        const beat = Math.floor(t * 2);
+
+        // Instrumental Backing (warm chord + bass pulse)
+        const chordFreq = chords[beat % chords.length];
+        const bass = Math.sin(2 * Math.PI * (chordFreq / 2) * t) * Math.exp(-(t % 0.5) * 3) * 0.25;
+        const pad = (Math.sin(2 * Math.PI * chordFreq * t) + 0.5 * Math.sin(2 * Math.PI * chordFreq * 1.5 * t)) * 0.14;
+        const instrumentalSample = bass + pad;
+
+        // Vocal Lead Simulation (vibrato formant-like melody)
+        const vFreq = vocalMelody[Math.floor(t * 1.5) % vocalMelody.length];
+        const vibrato = Math.sin(2 * Math.PI * 5.5 * t) * 4;
+        const vocalEnv = Math.sin(Math.PI * ((t * 1.5) % 1));
+        const vocalSample = (
+          Math.sin(2 * Math.PI * (vFreq + vibrato) * t) * 0.26 +
+          Math.sin(2 * Math.PI * (vFreq * 2 + vibrato) * t) * 0.08
+        ) * vocalEnv;
+
+        let mixed = 0;
+        if (stemMode === 'no_vocal') {
+          mixed = instrumentalSample;
+        } else if (stemMode === 'no_instrument') {
+          mixed = vocalSample;
+        } else {
+          mixed = instrumentalSample + vocalSample;
+        }
+
+        // Fade in/out
+        const fade = Math.min(1, t * 10, (durationSec - t) * 10);
+        const clamped = Math.max(-1, Math.min(1, mixed * fade));
+        view.setInt16(44 + i * 2, clamped * 32767, true);
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // Pipeline Visual Helper
+    function setStageState(stageNum, status) {
+      const el = document.getElementById(`stage-${stageNum}`);
+      const icon = el.querySelector('.stage-icon');
+      if (status === 'active') {
+        el.className = 'p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 flex items-center gap-3 transition';
+        icon.className = 'stage-icon w-6 h-6 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center font-mono font-bold animate-pulse';
+      } else if (status === 'done') {
+        el.className = 'p-3.5 rounded-2xl bg-zinc-900/90 border border-emerald-500/25 flex items-center gap-3 transition';
+        icon.className = 'stage-icon w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-mono font-bold';
+        icon.textContent = '✓';
+      } else if (status === 'skipped') {
+        el.className = 'p-3.5 rounded-2xl bg-zinc-900/40 border border-zinc-800/70 flex items-center gap-3 opacity-60 transition';
+        icon.className = 'stage-icon w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-mono font-bold';
+        icon.textContent = '—';
+      } else {
+        el.className = 'p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center gap-3 transition';
+        icon.className = 'stage-icon w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-mono font-bold';
+        icon.textContent = String(stageNum);
+      }
+    }
+
+    // Process & Download Trigger
+    btnProcess.addEventListener('click', () => {
+      if (state.isProcessing) return;
+
+      if (!state.videoId) {
+        urlErrorBox.classList.remove('hidden');
+        urlInput.focus();
+        showToast('Masukkan link YouTube yang valid terlebih dahulu!', 'error');
+        return;
+      }
+
+      state.isProcessing = true;
+      btnProcess.disabled = true;
+      btnProcess.classList.add('opacity-60', 'cursor-not-allowed');
+      resultPanel.classList.add('hidden');
+      processingPanel.classList.remove('hidden');
+
+      // Reset stages
+      setStageState(1, 'idle');
+      setStageState(2, 'idle');
+      setStageState(3, 'idle');
+      document.getElementById('stage-2-sub').textContent = state.stemMode === 'original'
+        ? 'Dilewati (Full Mix)'
+        : 'Demucs v4 htdemucs';
+
+      let progress = 0;
+      processBar.style.width = '0%';
+      processPercent.textContent = '0%';
+
+      const needsAiStem = state.stemMode !== 'original';
+      const stepIncrement = needsAiStem ? 4 : 8;
+
+      const timer = setInterval(() => {
+        progress += stepIncrement;
+        if (progress > 100) progress = 100;
+
+        processBar.style.width = `${progress}%`;
+        processPercent.textContent = `${progress}%`;
+
+        if (progress <= 35) {
+          processHeadline.textContent = 'Mengambil stream dari YouTube (yt-dlp)...';
+          setStageState(1, 'active');
+        } else if (progress <= 75) {
+          setStageState(1, 'done');
+          if (needsAiStem) {
+            processHeadline.textContent = state.stemMode === 'no_vocal'
+              ? 'AI menghapus vokal & isolasi instrumen...'
+              : 'AI menghapus instrumen & isolasi Acapella...';
+            setStageState(2, 'active');
+          } else {
+            setStageState(2, 'skipped');
+            processHeadline.textContent = 'Menyiapkan stream media...';
+          }
+        } else if (progress < 100) {
+          setStageState(2, needsAiStem ? 'done' : 'skipped');
+          processHeadline.textContent = 'Encoding & remuxing file akhir (FFmpeg)...';
+          setStageState(3, 'active');
+        } else {
+          clearInterval(timer);
+          setStageState(3, 'done');
+          processHeadline.textContent = 'Selesai!';
+
+          setTimeout(() => {
+            finalizeDownloadResult();
+          }, 350);
+        }
+      }, 140);
+    });
+
+    function sanitizeFilename(name) {
+      return name.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 42) || 'YouTube_Track';
+    }
+
+    function finalizeDownloadResult() {
+      state.isProcessing = false;
+      btnProcess.disabled = false;
+      btnProcess.classList.remove('opacity-60', 'cursor-not-allowed');
+      processingPanel.classList.add('hidden');
+
+      if (state.currentBlobUrl) {
+        URL.revokeObjectURL(state.currentBlobUrl);
+      }
+
+      // Generate playable WAV demo blob
+      const blob = generateDemoAudioWav(state.stemMode);
+      state.currentBlobUrl = URL.createObjectURL(blob);
+
+      const safeTitle = sanitizeFilename(state.videoTitle);
+      const stemTag = state.stemMode === 'no_vocal'
+        ? 'Instrumental'
+        : state.stemMode === 'no_instrument'
+        ? 'Acapella'
+        : 'FullMix';
+
+      // For browser demo downloadability, save as .wav (with clear badge showing selected target format)
+      const targetExt = state.outputType === 'video' ? 'mp4' : (state.quality === 'wav' ? 'wav' : 'mp3');
+      const displayFilename = `YazzDownloader_${safeTitle}_${stemTag}.${targetExt}`;
+      const actualDownloadName = `YazzDownloader_${safeTitle}_${stemTag}_DEMO.wav`;
+
+      resultFilename.textContent = displayFilename;
+      resultBadgeMode.textContent = state.stemMode === 'no_vocal'
+        ? 'Hapus Vokal (Instrumental)'
+        : state.stemMode === 'no_instrument'
+        ? 'Hapus Instrumen (Acapella)'
+        : 'Original Full Mix';
+
+      resultBadgeSize.textContent = state.outputType === 'video'
+        ? `${state.quality.toUpperCase()} • ~24.8 MB`
+        : `${state.quality.toUpperCase()} • ~6.4 MB`;
+
+      previewStemLabel.textContent = state.stemMode === 'no_vocal'
+        ? 'Mode: Instrumental Only (Vokal Dihapus)'
+        : state.stemMode === 'no_instrument'
+        ? 'Mode: Acapella Only (Instrumen Dihapus)'
+        : 'Mode: Full Mix (Vokal + Instrumen)';
+
+      resultAudioPlayer.src = state.currentBlobUrl;
+      btnDownloadFile.href = state.currentBlobUrl;
+      btnDownloadFile.setAttribute('download', actualDownloadName);
+      btnDownloadLabel.textContent = `Download ${state.outputType === 'video' ? 'Video' : 'Audio'} (${stemTag})`;
+
+      resultPanel.classList.remove('hidden');
+      resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast('Proses selesai! Silakan play preview atau klik Download.', 'success');
+    }
+
+    // Reset button
+    btnResetAll.addEventListener('click', () => {
+      resultPanel.classList.add('hidden');
+      urlInput.value = '';
+      handleUrlChange('');
+      urlInput.focus();
+    });
+
+    // Backend API Modal Controls
+    const backendModal = document.getElementById('backend-modal');
+    document.getElementById('btn-open-backend').addEventListener('click', () => {
+      backendModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-backend').addEventListener('click', () => {
+      backendModal.classList.add('hidden');
+    });
+    backendModal.addEventListener('click', (e) => {
+      if (e.target === backendModal) backendModal.classList.add('hidden');
+    });
+
+    // Copy Python Backend Code (using execCommand fallback for iframe compatibility)
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const codeText = document.getElementById('backend-code-block').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Kode Python FastAPI berhasil disalin!', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin kode otomatis.', 'error');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Initial summary render
+    updateSummary();
+  </script>
+</body>
+</html>
